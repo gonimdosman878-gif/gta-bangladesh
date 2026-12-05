@@ -1,0 +1,41 @@
+name: Build GTA Bangladesh APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'gta-bangladesh-apk-build.zip'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract Project
+        run: |
+          mkdir source
+          unzip -q gta-bangladesh-apk-build.zip -d source
+
+      - name: Build APK
+        run: |
+          cd source/gta-bangladesh-project
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: gta-bangladesh-debug-apk
+          path: source/gta-bangladesh-project/app/build/outputs/apk/debug/app-debug.apk
