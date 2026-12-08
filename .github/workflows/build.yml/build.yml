@@ -1,10 +1,12 @@
+
 name: Build GTA Bangladesh APK
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'gta-bangladesh-apk-build.zip'
+      - 'gta-bangladesh-github-build-ready.zip'
+      - '.github/workflows/build.yml'
 
 jobs:
   build:
@@ -23,19 +25,36 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
       - name: Extract Project
         run: |
           mkdir source
-          unzip -q gta-bangladesh-apk-build.zip -d source
+          unzip -q gta-bangladesh-github-build-ready.zip -d source
+
+      - name: Prepare Build
+        run: |
+          cd source/gta_work
+          chmod +x gradlew
+          keytool -genkeypair -v \
+            -keystore debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Build APK
         run: |
-          cd source/gta-bangladesh-project
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          cd source/gta_work
+          ./gradlew --no-daemon :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: gta-bangladesh-debug-apk
-          path: source/gta-bangladesh-project/app/build/outputs/apk/debug/app-debug.apk
+          path: source/gta_work/app/build/outputs/apk/debug/*.apk
